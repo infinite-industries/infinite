@@ -58,6 +58,9 @@
 <script setup>
   import { computed, nextTick, ref, watch } from 'vue'
   import Edit from '@/components/vectors/Edit.vue'
+  // not sure why this import is flagged as unused, it definitely is,
+  // things blow up without it
+  // eslint-disable-next-line no-unused-vars, @typescript-eslint/no-unused-vars
   import DateTimePicker from '@/components/DateTimePicker.vue'
   import VenuePicker from '@/components/VenuePicker.vue'
 
