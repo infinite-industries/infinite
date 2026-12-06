@@ -94,7 +94,7 @@ describe('parsePrefillQuery', () => {
       expect(warn).toHaveBeenCalledTimes(2)
     })
 
-    it('ignores unknown params, including existing ones like partner / only', () => {
+    it('ignores params it does not prefill, such as the app\'s partner / only params and unsupported event fields like id', () => {
       expect(parsePrefillQuery({ partner: 'wrfl', only: null, foo: 'bar', id: '123', title: 'Foo' }))
         .toEqual({ title: 'Foo' })
       expect(warn).not.toHaveBeenCalled()
