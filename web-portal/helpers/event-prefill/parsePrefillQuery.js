@@ -26,7 +26,7 @@
  * To add a param, add an entry to FIELD_PARSERS.
  */
 
-import { routerHelpers } from '../routerHelpers.js'
+import { firstString } from '@/helpers/routerHelpers'
 
 export const MAX_TEXT_LENGTH = 255
 export const MAX_BRIEF_DESCRIPTION_LENGTH = 1500
@@ -84,7 +84,7 @@ export function parsePrefillQuery(query) {
   for (const [param, parse] of Object.entries(FIELD_PARSERS)) {
     if (!Object.prototype.hasOwnProperty.call(query, param)) continue
 
-    const raw = routerHelpers(query[param])
+    const raw = firstString(query[param])
     const result = raw === undefined ? fail('not a string') : parse(raw)
 
     if (result.ok) {
