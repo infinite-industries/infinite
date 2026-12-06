@@ -1,5 +1,5 @@
 /**
- * EventPrefillService
+ * parsePrefillQuery
  *
  * Turns `/submit-event` query params into a partial calendar event that is
  * merged over `getEmptyCalendarEvent()` before the submission form mounts.
@@ -26,6 +26,8 @@
  * To add a param, add an entry to FIELD_PARSERS.
  */
 
+import { firstString } from '@/helpers/firstString'
+
 export const MAX_TEXT_LENGTH = 255
 export const MAX_BRIEF_DESCRIPTION_LENGTH = 1500
 // keep in sync with SubmissionForm.vue `isEmail`
@@ -34,18 +36,6 @@ export const EVENT_MODES = ['in-person', 'online', 'hybrid']
 
 const ok = (value) => ({ ok: true, value })
 const fail = (reason) => ({ ok: false, reason })
-
-/**
- * Returns the first string for a query value, or undefined.
- * @param {unknown} value
- * @returns {string | undefined}
- */
-export function firstString(value) {
-  if (Array.isArray(value)) {
-    return value.find((v) => typeof v === 'string')
-  }
-  return typeof value === 'string' ? value : undefined
-}
 
 function textField(maxLength = MAX_TEXT_LENGTH) {
   return (raw) => {
@@ -85,7 +75,7 @@ const FIELD_PARSERS = {
 
 /**
  * @param {Record<string, unknown> | null | undefined} query e.g. `useRoute().query`
- * @returns {Partial<ReturnType<import('./ResourceTemplateService').getEmptyCalendarEvent>>}
+ * @returns {Partial<ReturnType<import('@/services/ResourceTemplateService').getEmptyCalendarEvent>>}
  */
 export function parsePrefillQuery(query) {
   const prefill = {}

@@ -1,8 +1,8 @@
-import { parsePrefillQuery, firstString, MAX_TEXT_LENGTH, MAX_BRIEF_DESCRIPTION_LENGTH } from '@/services/EventPrefillService'
+import { parsePrefillQuery, MAX_TEXT_LENGTH, MAX_BRIEF_DESCRIPTION_LENGTH } from '@/helpers/event-prefill/parsePrefillQuery'
 import { mutations } from '@/store/index'
 import { getEmptyCalendarEvent } from '@/services/ResourceTemplateService'
 
-describe('EventPrefillService', () => {
+describe('parsePrefillQuery', () => {
   let warn
 
   beforeEach(() => {
@@ -104,16 +104,6 @@ describe('EventPrefillService', () => {
       expect(parsePrefillQuery({ title: 'Foo', mode: 'nope', organizer_contact: 'bad' }))
         .toEqual({ title: 'Foo' })
       expect(warn).toHaveBeenCalledTimes(2)
-    })
-  })
-
-  describe('firstString', () => {
-    it('handles strings, arrays and other values', () => {
-      expect(firstString('a')).toBe('a')
-      expect(firstString(['a', 'b'])).toBe('a')
-      expect(firstString([])).toBeUndefined()
-      expect(firstString(null)).toBeUndefined()
-      expect(firstString(5)).toBeUndefined()
     })
   })
 
