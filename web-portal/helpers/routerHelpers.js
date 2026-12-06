@@ -6,7 +6,7 @@
  * @param {unknown} value
  * @returns {string | undefined}
  */
-export function firstString(value) {
+export function routerHelpers(value) {
   if (Array.isArray(value)) {
     return value.find((v) => typeof v === 'string')
   }
