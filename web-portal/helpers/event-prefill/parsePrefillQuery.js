@@ -1,5 +1,5 @@
 /**
- * EventPrefillService
+ * parsePrefillQuery
  *
  * Turns `/submit-event` query params into a partial calendar event that is
  * merged over `getEmptyCalendarEvent()` before the submission form mounts.
@@ -14,38 +14,39 @@
  * | `admission_fee`     | trimmed string, 1..255 chars                     |
  * | `mode`              | one of `in-person`, `online`, `hybrid`           |
  * | `organizer_contact` | trimmed, must match /\S+@\S+\.\S+/, <= 255 chars |
+ * | `description`       | HTML, raw <= 60000 chars, sanitized (browser only) |
  *
  * - A repeated param (array value) uses its first string.
  * - Invalid values are dropped one by one (never truncated) with a
  *   console.warn; valid values still apply.
  * - Unknown params are ignored.
+ * - `description` is sanitized with DOMPurify (see sanitizeDescription). On
+ *   the server there's no DOM, so it's skipped silently there; the client run
+ *   of the page setup supplies it. Stripped markup is logged with a warning;
+ *   if nothing visible is left, the value is dropped.
  * - The 255 cap matches the VARCHAR(255) DB columns (title, admission_fee,
  *   organizer_contact). brief_description is TEXT in the DB; 1500 is a
  *   safety cap for URL length (prod max seen ~1700, most < 1000).
+ * - description is TEXT; 60000 allows for the largest real descriptions. In
+ *   practice nginx (~8KB request line) / Node (~16KB headers) limits bite first.
  *
  * To add a param, add an entry to FIELD_PARSERS.
  */
 
+import { firstString } from '@/helpers/routerHelpers'
+import { isSanitizerAvailable, sanitizeDescription } from '@/helpers/event-prefill/sanitizeDescription'
+
 export const MAX_TEXT_LENGTH = 255
 export const MAX_BRIEF_DESCRIPTION_LENGTH = 1500
+export const MAX_DESCRIPTION_LENGTH = 60000
 // keep in sync with SubmissionForm.vue `isEmail`
 export const EMAIL_REGEX = /\S+@\S+\.\S+/
 export const EVENT_MODES = ['in-person', 'online', 'hybrid']
 
 const ok = (value) => ({ ok: true, value })
 const fail = (reason) => ({ ok: false, reason })
-
-/**
- * Returns the first string for a query value, or undefined.
- * @param {unknown} value
- * @returns {string | undefined}
- */
-export function firstString(value) {
-  if (Array.isArray(value)) {
-    return value.find((v) => typeof v === 'string')
-  }
-  return typeof value === 'string' ? value : undefined
-}
+// dropped without a warning (e.g. a param that only applies client-side)
+const skip = () => ({ ok: false, silent: true })
 
 function textField(maxLength = MAX_TEXT_LENGTH) {
   return (raw) => {
@@ -74,6 +75,23 @@ function emailField(maxLength = MAX_TEXT_LENGTH) {
   }
 }
 
+function descriptionField(maxLength = MAX_DESCRIPTION_LENGTH) {
+  return (raw) => {
+    if (!isSanitizerAvailable()) return skip()
+
+    const value = raw.trim()
+    if (value === '') return fail('empty')
+    if (value.length > maxLength) return fail(`longer than ${maxLength} characters`)
+
+    const { html, text, removed } = sanitizeDescription(value)
+    if (text === '') return fail('nothing left after sanitizing')
+    if (removed.length) {
+      console.warn(`[prefill] sanitized "description": removed ${removed.join(', ')}`)
+    }
+    return ok(html)
+  }
+}
+
 /** param name (== event field name) -> parser(rawString) => { ok, value | reason } */
 const FIELD_PARSERS = {
   title: textField(),
@@ -81,11 +99,12 @@ const FIELD_PARSERS = {
   admission_fee: textField(),
   mode: enumField(EVENT_MODES),
   organizer_contact: emailField(),
+  description: descriptionField(),
 }
 
 /**
  * @param {Record<string, unknown> | null | undefined} query e.g. `useRoute().query`
- * @returns {Partial<ReturnType<import('./ResourceTemplateService').getEmptyCalendarEvent>>}
+ * @returns {Partial<ReturnType<import('@/services/ResourceTemplateService').getEmptyCalendarEvent>>}
  */
 export function parsePrefillQuery(query) {
   const prefill = {}
@@ -99,7 +118,7 @@ export function parsePrefillQuery(query) {
 
     if (result.ok) {
       prefill[param] = result.value
-    } else {
+    } else if (!result.silent) {
       console.warn(`[prefill] ignoring "${param}": ${result.reason}`)
     }
   }

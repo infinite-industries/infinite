@@ -108,7 +108,7 @@
   import SubmissionForm from '@/components/SubmissionForm.vue'
   import SubmissionPreview from '@/components/SubmissionPreview'
   import { FETCH_ACTIVE_VENUES } from '../store/venues'
-  import { parsePrefillQuery } from '@/services/EventPrefillService'
+  import { parsePrefillQuery } from '@/helpers/event-prefill/parsePrefillQuery'
 
   definePageMeta({
     layout: 'no-mobile-cta',
