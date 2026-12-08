@@ -7,13 +7,13 @@
  *
  * Param contract (all optional; param names match event field names):
  *
- * | Param               | Rule                                             |
- * |---------------------|--------------------------------------------------|
- * | `title`             | trimmed string, 1..255 chars                     |
- * | `brief_description` | trimmed string, 1..1500 chars                    |
- * | `admission_fee`     | trimmed string, 1..255 chars                     |
- * | `mode`              | one of `in-person`, `online`, `hybrid`           |
- * | `organizer_contact` | trimmed, must match /\S+@\S+\.\S+/, <= 255 chars |
+ * | Param               | Rule                                               |
+ * |---------------------|----------------------------------------------------|
+ * | `title`             | trimmed string, 1..255 chars                       |
+ * | `brief_description` | trimmed string, 1..1500 chars                      |
+ * | `admission_fee`     | trimmed string, 1..255 chars                       |
+ * | `mode`              | one of `in-person`, `online`, `hybrid`             |
+ * | `organizer_contact` | trimmed, must match /\S+@\S+\.\S+/, <= 255 chars   |
  * | `description`       | HTML, raw <= 60000 chars, sanitized (browser only) |
  *
  * - A repeated param (array value) uses its first string.
@@ -29,6 +29,9 @@
  *   safety cap for URL length (prod max seen ~1700, most < 1000).
  * - description is TEXT; 60000 allows for the largest real descriptions. In
  *   practice nginx (~8KB request line) / Node (~16KB headers) limits bite first.
+ * - The 255 cap matches the VARCHAR(255) DB columns (title, admission_fee,
+ *   organizer_contact). brief_description is TEXT in the DB; 1500 is a
+ *   safety cap for URL length (prod max seen ~1700, most < 1000).
  *
  * To add a param, add an entry to FIELD_PARSERS.
  */
@@ -45,6 +48,7 @@ export const EVENT_MODES = ['in-person', 'online', 'hybrid']
 
 const ok = (value) => ({ ok: true, value })
 const fail = (reason) => ({ ok: false, reason })
+
 // dropped without a warning (e.g. a param that only applies client-side)
 const skip = () => ({ ok: false, silent: true })
 
@@ -100,6 +104,7 @@ const FIELD_PARSERS = {
   mode: enumField(EVENT_MODES),
   organizer_contact: emailField(),
   description: descriptionField(),
+
 }
 
 /**
