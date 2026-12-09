@@ -27,6 +27,7 @@
     "@fullcalendar/vue3": "^6.1.15",
     "@nuxt/eslint": "^1.4.1",
     "@vueup/vue-quill": "^1.2.0",
+    "dompurify": "^3.5.0",
     "fathom-client": "^3.7.2",
     "gsap": "^3.6.0",
     "h3": "^1.15.1",
