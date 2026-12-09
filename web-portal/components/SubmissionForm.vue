@@ -386,11 +386,11 @@
       const new_event = this.$store.getters.GetCurrentEvent
       this.calendar_event = createFormEvent(new_event);
 
-      // A prefilled description changes on its own after load: Quill rewrites
-      // the HTML into its own format, and the AI suggestions fill in tags and
-      // the brief description. None of that is the user's work, so keep a
-      // local baseline that absorbs those changes (see the description watcher
-      // and the suggestion methods) and compare against it in isDirty().
+      // When the description is prefilled (e.g. from query params), the form
+      // changes on its own after load: the editor reformats the description,
+      // and the AI suggestions fill in tags and the brief description. Keep a
+      // baseline that absorbs those changes, so isDirty() only reports edits
+      // the user made.
       if (this.user_action === 'upload' && this.calendar_event.description) {
         this.prefillBaseline = createFormEvent(this.calendar_event)
       }
