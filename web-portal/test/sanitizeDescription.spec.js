@@ -63,7 +63,7 @@ describe('sanitizeDescription', () => {
     })
   })
 
-  describe('keeps Quill formatting', () => {
+  describe('keeps formatting', () => {
     it.each([
       '<h1>Heading 1</h1><h6>Heading 6</h6>',
       '<p><strong>b</strong> <em>i</em> <u>u</u> <s>s</s></p>',
@@ -75,7 +75,9 @@ describe('sanitizeDescription', () => {
       '<p class="ql-align-right ql-indent-2">aligned</p>',
       '<p><span style="color: rgb(230, 0, 0); background-color: rgb(255, 255, 0)">colour</span></p>',
       '<p><a href="https://example.com" target="_blank" rel="noopener noreferrer">site</a> <a href="http://example.com">http</a> <a href="mailto:a@b.co">mail</a></p>',
-      '<p>line<br>break</p>'
+      '<p>line<br>break</p>',
+      '<p>7<sup>th</sup> annual, H<sub>2</sub>O</p><hr><p>after</p>',
+      '<p><a href="tel:+1-859-555-0100">call</a></p>'
     ])('%s', (html) => {
       const result = sanitizeDescription(html)
       expect(result.html).toBe(html)

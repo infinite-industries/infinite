@@ -2,7 +2,8 @@
  * sanitizeDescription
  *
  * Sanitizes rich-text event descriptions (HTML) with DOMPurify, using an
- * allowlist that matches the Quill toolbar in `components/RichEditor.vue`.
+ * allowlist built from the Quill toolbar in `components/RichEditor.vue`, plus
+ * harmless formatting found in past submissions (sup/sub, hr, tel: links).
  * `EventView.vue` renders descriptions with `v-html`, so anything that can
  * reach it without passing through the editor (e.g. a `?description=` prefill)
  * must go through here first.
@@ -21,6 +22,7 @@ export const DESCRIPTION_SANITIZE_CONFIG = Object.freeze({
     'blockquote', 'pre', 'code',
     'ol', 'ul', 'li',
     'a', 'span',
+    'sup', 'sub', 'hr',
     // Quill 2 code blocks render as <div class="ql-code-block-container">
     'div'
   ],
@@ -29,7 +31,7 @@ export const DESCRIPTION_SANITIZE_CONFIG = Object.freeze({
   ALLOW_DATA_ATTR: false,
   ALLOW_ARIA_ATTR: false,
   // only applies to URI attributes (href) because of ADD_URI_SAFE_ATTR below
-  ALLOWED_URI_REGEXP: /^(?:https?:|mailto:)/i,
+  ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|tel:)/i,
   // with a custom ALLOWED_URI_REGEXP, DOMPurify checks every attribute value
   // against it unless the attribute is "URI safe" (class and style already are)
   ADD_URI_SAFE_ATTR: ['target', 'rel', 'data-list']
