@@ -242,6 +242,59 @@ describe('SubmissionForm component', () => {
     })
   })
 
+  describe('with a prefilled category', () => {
+    function mountWithCategory(category) {
+      const prefilledStore = createStore({
+        state: {},
+        getters: {
+          GetCurrentEvent: () => ({ ...getEmptyCalendarEvent(), category })
+        }
+      })
+
+      return shallowMount(SubmissionForm, {
+        propsData: {
+          user_action: 'upload',
+          user_role: 'regular'
+        },
+        global: {
+          plugins: [prefilledStore],
+          renderStubDefaultSlot: true,
+          stubs: {
+            'vue-editor': true
+          },
+          mocks: {
+            $nuxt: {
+              $apiService: { },
+            },
+            $suggestionService: { getBaseTagSet () { return [] } }
+          }
+        }
+      })
+    }
+
+    const dateEditor = (w) => w.findComponent({ name: 'EventDateTimesVenuesEditor' })
+
+    it('checks the category radio and shows the date editor', () => {
+      wrapper = mountWithCategory('gallery-show')
+      expect(wrapper.find('input[name="eventCategory"][value="gallery-show"]').element.checked).toBe(true)
+      expect(dateEditor(wrapper).exists()).toBe(true)
+      expect(wrapper.vm.isDirty()).toBe(false)
+    })
+
+    it('checks other and fills in its text', () => {
+      wrapper = mountWithCategory('other:Talk: part 2')
+      expect(wrapper.find('input[name="eventCategory"][value="other"]').element.checked).toBe(true)
+      expect(wrapper.vm.eventCategoryOther).toBe('Talk: part 2')
+      expect(dateEditor(wrapper).exists()).toBe(true)
+    })
+
+    it('hides the date editor for an online resource', () => {
+      wrapper = mountWithCategory('online-resource')
+      expect(wrapper.find('input[name="eventCategory"][value="online-resource"]').element.checked).toBe(true)
+      expect(dateEditor(wrapper).exists()).toBe(false)
+    })
+  })
+
   describe('suggestions for a prefilled description', () => {
     function mountWith(eventOverrides, user_action = 'upload') {
       const suggestionService = {

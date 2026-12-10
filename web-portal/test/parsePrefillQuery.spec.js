@@ -2,7 +2,9 @@ import {
   parsePrefillQuery,
   MAX_TEXT_LENGTH,
   MAX_BRIEF_DESCRIPTION_LENGTH,
-  MAX_DESCRIPTION_LENGTH
+  MAX_DESCRIPTION_LENGTH,
+  MAX_CATEGORY_OTHER_LENGTH,
+  EVENT_CATEGORIES
 } from '@/helpers/event-prefill/parsePrefillQuery'
 import { mutations } from '@/store/index'
 import { getEmptyCalendarEvent } from '@/services/ResourceTemplateService'
@@ -150,6 +152,60 @@ describe('parsePrefillQuery', () => {
       sanitizer.available = false
       expect(parsePrefillQuery({ description: '<p>hi</p>', title: 'Foo' })).toEqual({ title: 'Foo' })
       expect(warn).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('category', () => {
+    it.each(EVENT_CATEGORIES)('accepts category %s', (category) => {
+      expect(parsePrefillQuery({ category })).toEqual({ category })
+      expect(warn).not.toHaveBeenCalled()
+    })
+
+    it('drops an invalid category', () => {
+      expect(parsePrefillQuery({ category: 'concert', title: 'Foo' })).toEqual({ title: 'Foo' })
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[prefill\] ignoring "category": must be one of/))
+    })
+
+    it('stores other with its text as other:<text>', () => {
+      expect(parsePrefillQuery({ category: 'other', category_other: ' Poetry slam ' }))
+        .toEqual({ category: 'other:Poetry slam' })
+    })
+
+    it('keeps colons in the other text', () => {
+      expect(parsePrefillQuery({ category: 'other', category_other: 'Talk: part 2: the sequel' }))
+        .toEqual({ category: 'other:Talk: part 2: the sequel' })
+    })
+
+    it('selects other when only category_other is given', () => {
+      expect(parsePrefillQuery({ category_other: 'Poetry slam' })).toEqual({ category: 'other:Poetry slam' })
+      expect(warn).not.toHaveBeenCalled()
+    })
+
+    it('uses category_other when the given category is invalid', () => {
+      expect(parsePrefillQuery({ category: 'concert', category_other: 'Poetry slam' }))
+        .toEqual({ category: 'other:Poetry slam' })
+      expect(warn).toHaveBeenCalledTimes(1)
+    })
+
+    it('ignores category_other when a different category is given', () => {
+      expect(parsePrefillQuery({ category: 'gallery-show', category_other: 'Poetry slam' }))
+        .toEqual({ category: 'gallery-show' })
+      expect(warn).toHaveBeenCalledWith(
+        '[prefill] ignoring "category_other": only used with category "other", got "gallery-show"'
+      )
+    })
+
+    it('keeps category other when its text is invalid', () => {
+      expect(parsePrefillQuery({ category: 'other', category_other: '  ' })).toEqual({ category: 'other' })
+      expect(warn).toHaveBeenCalledWith('[prefill] ignoring "category_other": empty')
+    })
+
+    it('caps category_other so other:<text> fits in 255 characters', () => {
+      const atCap = 'x'.repeat(MAX_CATEGORY_OTHER_LENGTH)
+      expect(`other:${atCap}`).toHaveLength(MAX_TEXT_LENGTH)
+      expect(parsePrefillQuery({ category_other: atCap })).toEqual({ category: `other:${atCap}` })
+      expect(parsePrefillQuery({ category_other: atCap + 'x' })).toEqual({})
+      expect(warn).toHaveBeenCalledTimes(1)
     })
   })
 

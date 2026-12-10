@@ -15,11 +15,17 @@
  * | `mode`              | one of `in-person`, `online`, `hybrid`             |
  * | `organizer_contact` | trimmed, must match /\S+@\S+\.\S+/, <= 255 chars   |
  * | `description`       | HTML, raw <= 60000 chars, sanitized (browser only) |
+ * | `category`          | one of EVENT_CATEGORIES                            |
+ * | `category_other`    | trimmed string, 1..249 chars, see below            |
  *
  * - A repeated param (array value) uses its first string.
  * - Invalid values are dropped one by one (never truncated) with a
  *   console.warn; valid values still apply.
  * - Unknown params are ignored.
+ * - `category_other` is the free text for the `other` category, stored as
+ *   `other:<text>`. On its own it selects `other`; next to any other
+ *   explicit category it's ignored. Its cap leaves room for the `other:`
+ *   prefix in the VARCHAR(255) column.
  * - `description` is sanitized with DOMPurify (see sanitizeDescription). On
  *   the server there's no DOM, so it's skipped silently there; the client run
  *   of the page setup supplies it. Stripped markup is logged with a warning;
@@ -45,6 +51,10 @@ export const MAX_DESCRIPTION_LENGTH = 60000
 // keep in sync with SubmissionForm.vue `isEmail`
 export const EMAIL_REGEX = /\S+@\S+\.\S+/
 export const EVENT_MODES = ['in-person', 'online', 'hybrid']
+export const EVENT_CATEGORIES = [
+  'single-day-event', 'gallery-show', 'multi-day-event', 'online-resource', 'call-for-entry', 'other'
+]
+export const MAX_CATEGORY_OTHER_LENGTH = MAX_TEXT_LENGTH - 'other:'.length
 
 const ok = (value) => ({ ok: true, value })
 const fail = (reason) => ({ ok: false, reason })
@@ -104,7 +114,6 @@ const FIELD_PARSERS = {
   mode: enumField(EVENT_MODES),
   organizer_contact: emailField(),
   description: descriptionField(),
-
 }
 
 /**
@@ -116,17 +125,44 @@ export function parsePrefillQuery(query) {
   if (!query || typeof query !== 'object') return prefill
 
   for (const [param, parse] of Object.entries(FIELD_PARSERS)) {
-    if (!Object.prototype.hasOwnProperty.call(query, param)) continue
-
-    const raw = firstString(query[param])
-    const result = raw === undefined ? fail('not a string') : parse(raw)
-
-    if (result.ok) {
-      prefill[param] = result.value
-    } else if (!result.silent) {
-      console.warn(`[prefill] ignoring "${param}": ${result.reason}`)
-    }
+    const result = parseParam(query, param, parse)
+    if (result.ok) prefill[param] = result.value
   }
 
+  const category = parseCategory(query)
+  if (category) prefill.category = category
+
   return prefill
+}
+
+const parseCategoryName = enumField(EVENT_CATEGORIES)
+const parseCategoryOther = textField(MAX_CATEGORY_OTHER_LENGTH)
+
+/** `category` and `category_other` combined into the stored `category` value. */
+function parseCategory(query) {
+  const category = parseParam(query, 'category', parseCategoryName)
+  const other = parseParam(query, 'category_other', parseCategoryOther)
+
+  if (category.ok && category.value !== 'other') {
+    if (other.ok) {
+      console.warn(`[prefill] ignoring "category_other": only used with category "other", got "${category.value}"`)
+    }
+    return category.value
+  }
+
+  if (other.ok) return `other:${other.value}`
+  return category.ok ? category.value : undefined
+}
+
+/** Absent params give `{ ok: false }` without a warning; invalid ones warn. */
+function parseParam(query, param, parse) {
+  if (!Object.prototype.hasOwnProperty.call(query, param)) return { ok: false }
+
+  const raw = firstString(query[param])
+  const result = raw === undefined ? fail('not a string') : parse(raw)
+
+  if (!result.ok && !result.silent) {
+    console.warn(`[prefill] ignoring "${param}": ${result.reason}`)
+  }
+  return result
 }
