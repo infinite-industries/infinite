@@ -1,8 +1,8 @@
 import { createStore } from 'vuex'
 // import moment from 'moment'
 import { shallowMount } from '@vue/test-utils'
-import SubmissionForm from '../components/SubmissionForm'
-import { getEmptyCalendarEvent } from '../services/ResourceTemplateService'
+import SubmissionForm from '~/components/SubmissionForm'
+import { getEmptyCalendarEvent } from '~/services/ResourceTemplateService'
 
 vi.mock('@/services/ImageUploadService')
 
