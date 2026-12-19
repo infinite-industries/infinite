@@ -64,8 +64,8 @@
 
 .existing-event-detection-alert a:link, .existing-event-detection-alert a:hover  {
   color: #51b4e5;
-  //margin-top: 1.2em;
-  //margin-bottom: 1.2em;
+  /*margin-top: 1.2em;
+  /margin-bottom: 1.2em;*/
 }
 
 .existing-event-detection-alert a:visited {

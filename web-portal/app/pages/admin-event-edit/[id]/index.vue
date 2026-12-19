@@ -34,18 +34,17 @@
       const { params } = useRoute()
       const store = useStore()
       const { user } = useUserSession()
-      
+
+      useHead({
+        title: computed(() => 'Edit event - ' + (store.getters.GetCurrentEvent?.title ?? "")),
+      })
+
       await callOnce('fetchEventEditData', async () => {
         await Promise.all([
           store.dispatch('admin/LoadEvent', { id: params.id }),
           store.dispatch(FETCH_ACTIVE_VENUES)
         ])
       }, { mode: 'navigation' })
-
-      const eventTitle = store.getters.GetCurrentEvent?.title
-      useHead({
-        title: 'Edit event - ' + (eventTitle ?? "")
-      })
 
       const userRole = computed(() => {
         if (user.value?.isPartnerAdmin) {
