@@ -14,7 +14,7 @@
  */
 import createDOMPurify from 'dompurify'
 
-/** Shared allowlist (task 10 may reuse this for API-side sanitization). */
+/** Shared allowlist, currently only used here, but exporting for upcoming work. */
 export const DESCRIPTION_SANITIZE_CONFIG = Object.freeze({
   ALLOWED_TAGS: [
     'p', 'br', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',

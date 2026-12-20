@@ -10,11 +10,11 @@
  * | Param               | Rule                                               |
  * |---------------------|----------------------------------------------------|
  * | `title`             | trimmed string, 1..255 chars                       |
+ * | `description`       | HTML, raw <= 60000 chars, sanitized (browser only) |
  * | `brief_description` | trimmed string, 1..1500 chars                      |
  * | `admission_fee`     | trimmed string, 1..255 chars                       |
  * | `mode`              | one of `in-person`, `online`, `hybrid`             |
  * | `organizer_contact` | trimmed, must match /\S+@\S+\.\S+/, <= 255 chars   |
- * | `description`       | HTML, raw <= 60000 chars, sanitized (browser only) |
  *
  * - A repeated param (array value) uses its first string.
  * - Invalid values are dropped one by one (never truncated) with a
