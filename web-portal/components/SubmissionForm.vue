@@ -76,6 +76,7 @@
           <event-date-times-venues-editor
             v-if="eventCategory !== '' && eventCategory !== 'online-resource'"
             v-model="calendar_event.date_times"
+            v-model:open-entries="openDateTimes"
             :initial_venue_id="calendar_event.venue_id"
             :event-category="eventCategory"
             :mode="user_action"
@@ -350,7 +351,7 @@
   })
 
   export default {
-    props: ['event_id', 'user_role', 'user_action', 'owningPartnerId'],
+    props: ['event_id', 'user_role', 'user_action', 'owningPartnerId', 'prefillOpenDateTimes'],
     // user_role --> admin, venue, regular
     // user_action --> upload, edit
     emits: ['preview', 'submitted', 'error'],
@@ -362,6 +363,9 @@
         calendar_event: null,
         // baseline for isDirty() when a description was prefilled; see created()
         prefillBaseline: null,
+        // prefilled dates that still need the user's input; kept apart from
+        // calendar_event so they can't be submitted half finished
+        openDateTimes: [],
         descriptionEditorFocused: false,
         imageChosen: false,
         socialImageChosen: false,
@@ -393,6 +397,10 @@
       // the user made.
       if (this.user_action === 'upload' && this.calendar_event.description) {
         this.prefillBaseline = createFormEvent(this.calendar_event)
+      }
+
+      if (this.user_action === 'upload' && this.prefillOpenDateTimes?.length) {
+        this.openDateTimes = this.prefillOpenDateTimes.map((entry) => ({ ...entry }))
       }
     },
     mounted() {

@@ -56,7 +56,7 @@
 </template>
 
 <script setup>
-  import { computed, nextTick, ref, watch } from 'vue'
+  import { computed, nextTick, onMounted, ref, watch } from 'vue'
   import Edit from '@/components/vectors/Edit.vue'
   // not sure why this import is flagged as unused, it definitely is,
   // things blow up without it
@@ -104,6 +104,14 @@
       nextTick(() => {
         dateTimePicker.value?.setSelection?.(props.modelValue)
       })
+    }
+  })
+
+  // a prefilled entry (e.g. from an agent's link) opens with whatever it has
+  onMounted(() => {
+    const { date, start, end } = props.modelValue ?? {}
+    if (props.editMode && (date || start || end)) {
+      dateTimePicker.value?.setPartialSelection?.(props.modelValue)
     }
   })
 

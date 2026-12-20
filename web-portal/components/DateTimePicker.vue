@@ -173,6 +173,31 @@
         this.end_ampm = end_time.format('a')
       },
 
+      /**
+       * Fills in only the values given: `date` (YYYY-MM-DD) and 24-hour
+       * `start`/`end` (HH:mm) wall times. A missing date stays empty
+       * rather than defaulting to today, so we never guess for the user.
+       */
+      setPartialSelection: function ({ date, start, end, timezone } = {}) {
+        this.event_timezone = timezone || this.$config.public.timezoneDefault
+        // same reset race as setSelection
+        this.$nextTick(() => this.picker = date || null)
+
+        if (start) {
+          const time = momenttz(start, 'HH:mm')
+          this.start_hour = time.format('hh')
+          this.start_minute = time.format('mm')
+          this.start_ampm = time.format('a')
+        }
+
+        if (end) {
+          const time = momenttz(end, 'HH:mm')
+          this.end_hour = time.format('hh')
+          this.end_minute = time.format('mm')
+          this.end_ampm = time.format('a')
+        }
+      },
+
       getCurrentSelection: function () {
         if (!this.picker || !this.start_hour || !this.end_hour) {
           return null

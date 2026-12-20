@@ -39,6 +39,9 @@
  *   organizer_contact). brief_description is TEXT in the DB; 1500 is a
  *   safety cap for URL length (prod max seen ~1700, most < 1000).
  *
+ * `date_times` needs the venue list and becomes more than one field, so it
+ * has its own parser (parseDateTimesQuery) that the page calls next to this.
+ *
  * To add a param, add an entry to FIELD_PARSERS.
  */
 

@@ -15,8 +15,24 @@
         />
     </div>
 
+    <!-- Prefilled entries the user still has to finish -->
+    <div v-if="openEntries.length > 0" class="open-entries">
+      <date-time-venue-editor
+        v-for="entry in openEntries"
+        :key="entry.key"
+        :edit-mode="true"
+        :model-value="entry"
+        :venues="venues"
+        :mode="mode"
+        @change="confirmed => handleOpenEntryConfirmed(entry, confirmed)"
+        @cancel="removeOpenEntry(entry)"
+        @select-venue="venue => emit('selectVenue', venue)"
+        @new-venue="venue => emit('newVenue', venue)"
+      />
+    </div>
+
     <!-- Show empty form directly if no entries exist yet -->
-    <div v-if="localEntries.length === 0">
+    <div v-else-if="localEntries.length === 0">
       <date-time-venue-editor
         :edit-mode="true"
         v-model="newEntryDraft"
@@ -81,10 +97,14 @@
     venues: {
       type: Array,
       default: () => []
+    },
+    openEntries: {
+      type: Array,
+      default: () => []
     }
   })
 
-  const emit = defineEmits(['update:modelValue', 'change', 'selectVenue', 'newVenue'])
+  const emit = defineEmits(['update:modelValue', 'update:openEntries', 'change', 'selectVenue', 'newVenue'])
 
   const localEntries = ref(props.modelValue)
   const newEntryDraft = ref({})
@@ -103,6 +123,18 @@
       newEntryDraft.value = {}
       showAddForm.value = false
     }
+  }
+
+  const handleOpenEntryConfirmed = (openEntry, confirmed) => {
+    // inputs inside the editor also bubble native change events up here
+    if (!confirmed?.start_time || !confirmed?.end_time) return
+
+    localEntries.value.push({ ...confirmed })
+    removeOpenEntry(openEntry)
+  }
+
+  const removeOpenEntry = (openEntry) => {
+    emit('update:openEntries', props.openEntries.filter((entry) => entry.key !== openEntry.key))
   }
 
   const hideForm = () => {

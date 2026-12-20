@@ -243,7 +243,7 @@ describe('SubmissionForm component', () => {
   })
 
   describe('with a prefilled category', () => {
-    function mountWithCategory(category) {
+    function mountWithCategory(category, props = {}) {
       const prefilledStore = createStore({
         state: {},
         getters: {
@@ -254,7 +254,8 @@ describe('SubmissionForm component', () => {
       return shallowMount(SubmissionForm, {
         propsData: {
           user_action: 'upload',
-          user_role: 'regular'
+          user_role: 'regular',
+          ...props
         },
         global: {
           plugins: [prefilledStore],
@@ -288,7 +289,16 @@ describe('SubmissionForm component', () => {
       expect(dateEditor(wrapper).exists()).toBe(true)
     })
 
-    it('hides the date editor for an online resource', () => {
+    it('passes prefilled open date entries to the date editor without making the form dirty', () => {
+      const open = [{ key: 'prefill-0', date: '2026-12-17', start: '20:00', end: null, timezone: 'US/Eastern', venue_id: null }]
+      wrapper = mountWithCategory('other', { prefillOpenDateTimes: open })
+
+      expect(dateEditor(wrapper).props('openEntries')).toEqual(open)
+      expect(wrapper.vm.calendar_event.date_times).toEqual([])
+      expect(wrapper.vm.isDirty()).toBe(false)
+    })
+
+        it('hides the date editor for an online resource', () => {
       wrapper = mountWithCategory('online-resource')
       expect(wrapper.find('input[name="eventCategory"][value="online-resource"]').element.checked).toBe(true)
       expect(dateEditor(wrapper).exists()).toBe(false)
