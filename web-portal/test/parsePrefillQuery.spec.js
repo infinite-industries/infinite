@@ -126,9 +126,9 @@ describe('parsePrefillQuery', () => {
 
     it.each([
       // HTML allows unquoted attribute values
-      '<img src=x onerror=alert(1)><p onclick="x()">hello</p>',
-      '<img src="x" onerror="alert(1)"><p onclick="x()">hello</p>'
-    ])('strips dangerous markup, keeps the rest and warns: %s', (description) => {
+      ['unquoted attributes', '<img src=x onerror=alert(1)><p onclick="x()">hello</p>'],
+      ['quoted attributes', '<img src="x" onerror="alert(1)"><p onclick="x()">hello</p>']
+    ])('strips dangerous markup, keeps the rest and warns (%s)', (label, description) => {
       expect(parsePrefillQuery({ description }))
         .toEqual({ description: '<p>hello</p>' })
       expect(warn).toHaveBeenCalledTimes(1)

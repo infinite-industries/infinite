@@ -65,21 +65,21 @@ describe('sanitizeDescription', () => {
 
   describe('keeps formatting', () => {
     it.each([
-      '<h1>Heading 1</h1><h6>Heading 6</h6>',
-      '<p><strong>b</strong> <em>i</em> <u>u</u> <s>s</s></p>',
-      '<blockquote>quoted</blockquote>',
-      '<pre class="ql-syntax">code</pre>',
-      '<div class="ql-code-block-container"><div class="ql-code-block">let x = 1</div></div>',
-      '<ol><li data-list="ordered">one</li><li data-list="bullet">two</li></ol>',
-      '<ul><li>a</li></ul>',
-      '<p class="ql-align-right ql-indent-2">aligned</p>',
-      '<p><span style="color: rgb(230, 0, 0); background-color: rgb(255, 255, 0)">colour</span></p>',
-      '<p><a href="https://example.com" target="_blank" rel="noopener noreferrer">site</a> <a href="http://example.com">http</a> <a href="mailto:a@b.co">mail</a></p>',
-      '<p>line<br>break</p>',
-      '<p>7<sup>th</sup> annual, H<sub>2</sub>O</p><hr><p>after</p>',
-      '<p><a href="tel:+1-859-555-0100">call</a></p>',
-      '<p>She said <q>come early</q></p>'
-    ])('%s', (html) => {
+      ['headings', '<h1>Heading 1</h1><h6>Heading 6</h6>'],
+      ['bold, italic, underline, strike', '<p><strong>b</strong> <em>i</em> <u>u</u> <s>s</s></p>'],
+      ['blockquote', '<blockquote>quoted</blockquote>'],
+      ['pre', '<pre class="ql-syntax">code</pre>'],
+      ['code block', '<div class="ql-code-block-container"><div class="ql-code-block">let x = 1</div></div>'],
+      ['editor lists (ordered and bullet)', '<ol><li data-list="ordered">one</li><li data-list="bullet">two</li></ol>'],
+      ['plain bullet list', '<ul><li>a</li></ul>'],
+      ['alignment and indent', '<p class="ql-align-right ql-indent-2">aligned</p>'],
+      ['text and background colour', '<p><span style="color: rgb(230, 0, 0); background-color: rgb(255, 255, 0)">colour</span></p>'],
+      ['https, http and mailto links', '<p><a href="https://example.com" target="_blank" rel="noopener noreferrer">site</a> <a href="http://example.com">http</a> <a href="mailto:a@b.co">mail</a></p>'],
+      ['line break', '<p>line<br>break</p>'],
+      ['superscript, subscript, horizontal rule', '<p>7<sup>th</sup> annual, H<sub>2</sub>O</p><hr><p>after</p>'],
+      ['tel link', '<p><a href="tel:+1-859-555-0100">call</a></p>'],
+      ['inline quote', '<p>She said <q>come early</q></p>']
+    ])('%s', (label, html) => {
       const result = sanitizeDescription(html)
       expect(result.html).toBe(html)
       expect(result.removed).toEqual([])
