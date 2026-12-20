@@ -19,7 +19,7 @@ export const DESCRIPTION_SANITIZE_CONFIG = Object.freeze({
   ALLOWED_TAGS: [
     'p', 'br', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
     'strong', 'b', 'em', 'i', 'u', 's',
-    'blockquote', 'pre', 'code',
+    'blockquote', 'q', 'pre', 'code',
     'ol', 'ul', 'li',
     'a', 'span',
     'sup', 'sub', 'hr',
