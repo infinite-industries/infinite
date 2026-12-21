@@ -1,6 +1,18 @@
-import { parsePrefillQuery, MAX_TEXT_LENGTH, MAX_BRIEF_DESCRIPTION_LENGTH } from '@/helpers/event-prefill/parsePrefillQuery'
+import {
+  parsePrefillQuery,
+  MAX_TEXT_LENGTH,
+  MAX_BRIEF_DESCRIPTION_LENGTH,
+  MAX_DESCRIPTION_LENGTH
+} from '@/helpers/event-prefill/parsePrefillQuery'
 import { mutations } from '@/store/index'
 import { getEmptyCalendarEvent } from '@/services/ResourceTemplateService'
+
+// lets a test simulate the server, where DOMPurify has no DOM
+const sanitizer = vi.hoisted(() => ({ available: true }))
+vi.mock('@/helpers/event-prefill/sanitizeDescription', async (importOriginal) => {
+  const actual = await importOriginal()
+  return { ...actual, isSanitizerAvailable: () => sanitizer.available && actual.isSanitizerAvailable() }
+})
 
 describe('parsePrefillQuery', () => {
   let warn
@@ -98,6 +110,50 @@ describe('parsePrefillQuery', () => {
       expect(parsePrefillQuery({ title: 'Foo', mode: 'nope', organizer_contact: 'bad' }))
         .toEqual({ title: 'Foo' })
       expect(warn).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  describe('description', () => {
+    afterEach(() => {
+      sanitizer.available = true
+    })
+
+    it('keeps safe rich text unchanged, without warnings', () => {
+      const description = '<h2>Gallery</h2><p><strong>Opening</strong> at <a href="https://example.com">our site</a></p>'
+      expect(parsePrefillQuery({ description })).toEqual({ description })
+      expect(warn).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      // HTML allows unquoted attribute values
+      ['unquoted attributes', '<img src=x onerror=alert(1)><p onclick="x()">hello</p>'],
+      ['quoted attributes', '<img src="x" onerror="alert(1)"><p onclick="x()">hello</p>']
+    ])('strips dangerous markup, keeps the rest and warns (%s)', (label, description) => {
+      expect(parsePrefillQuery({ description }))
+        .toEqual({ description: '<p>hello</p>' })
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(warn.mock.calls[0][0]).toMatch(/sanitized "description": removed .*<img>.*onclick attribute/)
+    })
+
+    it('drops a description with nothing visible left after sanitizing', () => {
+      expect(parsePrefillQuery({ description: '<script>alert(1)</script><img src=x>', title: 'Foo' }))
+        .toEqual({ title: 'Foo' })
+      expect(warn).toHaveBeenLastCalledWith('[prefill] ignoring "description": nothing left after sanitizing')
+    })
+
+    it('drops empty and oversized descriptions', () => {
+      expect(MAX_DESCRIPTION_LENGTH).toBe(60000)
+      const atCap = 'x'.repeat(MAX_DESCRIPTION_LENGTH)
+      expect(parsePrefillQuery({ description: atCap })).toEqual({ description: atCap })
+      expect(parsePrefillQuery({ description: '   ' })).toEqual({})
+      expect(parsePrefillQuery({ description: atCap + 'x' })).toEqual({})
+      expect(warn).toHaveBeenCalledTimes(2)
+    })
+
+    it('skips the description silently when there is no DOM (SSR)', () => {
+      sanitizer.available = false
+      expect(parsePrefillQuery({ description: '<p>hi</p>', title: 'Foo' })).toEqual({ title: 'Foo' })
+      expect(warn).not.toHaveBeenCalled()
     })
   })
 

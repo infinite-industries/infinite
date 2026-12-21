@@ -1,6 +1,6 @@
 import { createStore } from 'vuex'
 // import moment from 'moment'
-import { shallowMount } from '@vue/test-utils'
+import { shallowMount, flushPromises } from '@vue/test-utils'
 import SubmissionForm from '../components/SubmissionForm'
 import { getEmptyCalendarEvent } from '../services/ResourceTemplateService'
 
@@ -239,6 +239,85 @@ describe('SubmissionForm component', () => {
     it('becomes dirty once the user edits a prefilled field', async () => {
       await wrapper.find('.event-mode input[type="radio"][value="hybrid"]').setChecked(true)
       expect(wrapper.vm.isDirty()).toBe(true)
+    })
+  })
+
+  describe('suggestions for a prefilled description', () => {
+    function mountWith(eventOverrides, user_action = 'upload') {
+      const suggestionService = {
+        getBaseTagSet () { return [] },
+        getSuggestionsForDescription: vi.fn(() => Promise.resolve(['music'])),
+        getBriefDescriptionFromFullDescription: vi.fn(() => Promise.resolve({ summary: 'A summary' }))
+      }
+      const store = createStore({
+        state: {},
+        getters: {
+          GetCurrentEvent: () => ({ ...getEmptyCalendarEvent(), ...eventOverrides })
+        }
+      })
+      const wrapper = shallowMount(SubmissionForm, {
+        propsData: { user_action, user_role: 'regular' },
+        global: {
+          plugins: [store],
+          renderStubDefaultSlot: true,
+          stubs: { 'vue-editor': true },
+          mocks: {
+            $nuxt: { $apiService: { } },
+            $suggestionService: suggestionService
+          }
+        }
+      })
+      return Object.assign(suggestionService, { wrapper })
+    }
+
+    it('asks for tags and a summary on mount when a description is prefilled', () => {
+      const service = mountWith({ description: '<p>Live jazz on the river</p>' })
+      expect(service.getSuggestionsForDescription).toHaveBeenCalledWith('<p>Live jazz on the river</p>')
+      expect(service.getBriefDescriptionFromFullDescription).toHaveBeenCalledWith('<p>Live jazz on the river</p>')
+    })
+
+    it('does not ask for a summary when brief_description is also prefilled', () => {
+      const service = mountWith({ description: '<p>Live jazz</p>', brief_description: 'Jazz' })
+      expect(service.getSuggestionsForDescription).toHaveBeenCalled()
+      expect(service.getBriefDescriptionFromFullDescription).not.toHaveBeenCalled()
+    })
+
+    it('does nothing on mount without a description', () => {
+      const service = mountWith({})
+      expect(service.getSuggestionsForDescription).not.toHaveBeenCalled()
+      expect(service.getBriefDescriptionFromFullDescription).not.toHaveBeenCalled()
+    })
+
+    it('treats Quill reformatting and applied suggestions as the baseline, not as user edits', async () => {
+      const { wrapper } = mountWith({ description: '<ul><li>Live jazz</li></ul>' })
+      // what Quill does to the HTML right after load
+      wrapper.vm.calendar_event.description = '<ol><li data-list="bullet"><span class="ql-ui" contenteditable="false"></span>Live jazz</li></ol>'
+      await flushPromises()
+      expect(wrapper.vm.calendar_event.tags).toEqual(['music'])
+      expect(wrapper.vm.calendar_event.brief_description).toBe('A summary')
+      expect(wrapper.vm.isDirty()).toBe(false)
+    })
+
+    it('counts description changes as edits once the editor has had focus', async () => {
+      const { wrapper } = mountWith({ description: '<p>Live jazz</p>' })
+      await flushPromises()
+      wrapper.findComponent({ name: 'RichEditor' }).vm.$emit('focus')
+      wrapper.vm.calendar_event.description = '<p>Live jazz, edited</p>'
+      await flushPromises()
+      expect(wrapper.vm.isDirty()).toBe(true)
+    })
+
+    it('counts edits to other fields as changes', async () => {
+      const { wrapper } = mountWith({ description: '<p>Live jazz</p>' })
+      await flushPromises()
+      wrapper.vm.calendar_event.title = 'Changed'
+      expect(wrapper.vm.isDirty()).toBe(true)
+    })
+
+    it('does nothing on mount when editing an existing event', () => {
+      const service = mountWith({ description: '<p>Existing</p>' }, 'edit')
+      expect(service.getSuggestionsForDescription).not.toHaveBeenCalled()
+      expect(service.getBriefDescriptionFromFullDescription).not.toHaveBeenCalled()
     })
   })
 

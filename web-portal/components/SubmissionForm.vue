@@ -134,7 +134,11 @@
           <h3 class="form-label">Description:</h3>
         </v-col>
         <v-col cols="12" sm="8">
-          <rich-editor id="vue-editor1" v-model="calendar_event.description" @blur="makeSuggestionsBasedOnDescription" />
+          <rich-editor id="vue-editor1"
+             v-model="calendar_event.description"
+             @focus="descriptionEditorFocused = true"
+             @blur="makeSuggestionsBasedOnDescription"
+          />
         </v-col>
       </v-row>
 
@@ -356,6 +360,9 @@
         dirtyOnVerifyDialog: false,
         duplicateEventsByStartTime: null,
         calendar_event: null,
+        // baseline for isDirty() when a description was prefilled; see created()
+        prefillBaseline: null,
+        descriptionEditorFocused: false,
         imageChosen: false,
         socialImageChosen: false,
         showSubmitError: false,
@@ -378,14 +385,32 @@
     created: function () {
       const new_event = this.$store.getters.GetCurrentEvent
       this.calendar_event = createFormEvent(new_event);
+
+      // When the description is prefilled (e.g. from query params), the form
+      // changes on its own after load: the editor reformats the description,
+      // and the AI suggestions fill in tags and the brief description. Keep a
+      // baseline that absorbs those changes, so isDirty() only reports edits
+      // the user made.
+      if (this.user_action === 'upload' && this.calendar_event.description) {
+        this.prefillBaseline = createFormEvent(this.calendar_event)
+      }
     },
     mounted() {
       this.doTimeAndLocationExistingEventDetection()
+
+      // a description prefilled from query params never gets the editor's
+      // @blur, so we have to trigger tag/summary generation here
+      if (this.user_action === 'upload' && this.calendar_event.description) {
+        this.makeSuggestionsBasedOnDescription()
+      }
     },
     methods: {
       /** @public */
       isDirty: function () {
-        const formattedSavedEvent = createFormEvent(this.$store.getters.GetCurrentEvent);
+        const formattedSavedEvent =
+          this.prefillBaseline
+          || createFormEvent(this.$store.getters.GetCurrentEvent);
+
         return !this.isEqual(this.calendar_event, formattedSavedEvent);
       },
       isEqual: function(x, y) {
@@ -621,6 +646,10 @@
 
                 this.calendar_event.tags = [...this.calendar_event.tags, ...suggestions]
                 this.rawSuggestedTags = [...suggestions]
+
+                if (this.prefillBaseline) {
+                  this.prefillBaseline.tags = [...this.prefillBaseline.tags, ...suggestions]
+                }
               }
             })
             .catch(err => console.error(err))
@@ -649,6 +678,9 @@
                 // double check that no one edited the field while we were waiting on the server
                 if (isBriefDescriptionEmpty()) {
                   this.calendar_event.brief_description = summary
+                  if (this.prefillBaseline) {
+                    this.prefillBaseline.brief_description = summary
+                  }
 
                   this.showingSuggestedBriefDescription = true
                 }
@@ -668,6 +700,16 @@
             eventId
           )
         } else return Promise.resolve()
+      }
+    },
+
+    watch: {
+      // Quill reformats a prefilled description right after load. Until the
+      // user focuses the editor, treat any change as part of the baseline.
+      'calendar_event.description': function (description) {
+        if (this.prefillBaseline && !this.descriptionEditorFocused) {
+          this.prefillBaseline.description = description
+        }
       }
     },
 
